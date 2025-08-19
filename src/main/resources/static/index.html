@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>grep-gpt</title>
+    <style>
+        body {
+            font-family: "Inter", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+            color: #1f2937;
+        }
+
+        header {
+            background-color: #111827;
+            color: white;
+            padding: 1rem 2rem;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            cursor: pointer;
+            font-weight: 500;
+            background: #f3f4f6;
+            border-radius: 0.5rem 0.5rem 0 0;
+            margin-right: 0.25rem;
+            transition: background 0.2s;
+        }
+
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #111827;
+        }
+
+        textarea, select, input {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-right: 0.5rem;
+        }
+
+        button:hover {
+            background-color: #1e40af;
+        }
+
+        .clear-btn {
+            background-color: #9ca3af;
+        }
+
+        .clear-btn:hover {
+            background-color: #6b7280;
+        }
+
+        .history {
+            margin-top: 1rem;
+        }
+
+        .response-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .response-card pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: monospace;
+            margin: 0.5rem 0 0;
+            color: #111827;
+        }
+
+        .label {
+            font-weight: 600;
+            margin-top: 0.5rem;
+            display: block;
+            color: #374151;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<header>grep-gpt</header>
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" id="shellTab" onclick="switchTool('shell')">Shell GPT</div>
+        <div class="tab" id="regexTab" onclick="switchTool('regex')">Regex GPT</div>
+    </div>
+
+    <!-- Regex GPT -->
+    <div id="regexTool" class="hidden">
+        <div class="card">
+            <h2>Generate Regex</h2>
+            <textarea id="regexGenerateInput" placeholder="Describe what regex should do..."></textarea>
+            <select id="regexFlavor">
+                <option value="java">Java</option>
+                <option value="python">Python</option>
+                <option value="javascript">JavaScript</option>
+                <option value="perl">Perl</option>
+                <option value="ruby">Ruby</option>
+            </select>
+            <button onclick="handleRegexGenerate()">Generate</button>
+            <button class="clear-btn" onclick="clearHistory('regexGenerateHistory')">Clear Responses</button>
+            <div id="regexGenerateHistory" class="history"></div>
+        </div>
+
+        <div class="card">
+            <h2>Explain Regex</h2>
+            <textarea id="regexExplainInput" placeholder="Paste a regex to explain..."></textarea>
+            <button onclick="handleRegexExplain()">Explain</button>
+            <button class="clear-btn" onclick="clearHistory('regexExplainHistory')">Clear Responses</button>
+            <div id="regexExplainHistory" class="history"></div>
+        </div>
+    </div>
+
+    <!-- Shell GPT -->
+    <div id="shellTool">
+        <div class="card">
+            <h2>Generate Shell Command</h2>
+            <textarea id="shellGenerateInput" placeholder="Describe the shell command you want..."></textarea>
+            <button onclick="handleShellGenerate()">Generate</button>
+            <button class="clear-btn" onclick="clearHistory('shellGenerateHistory')">Clear Responses</button>
+            <div id="shellGenerateHistory" class="history"></div>
+        </div>
+
+        <div class="card">
+            <h2>Explain Shell Command</h2>
+            <textarea id="shellExplainInput" placeholder="Paste a shell command to explain..."></textarea>
+            <button onclick="handleShellExplain()">Explain</button>
+            <button class="clear-btn" onclick="clearHistory('shellExplainHistory')">Clear Responses</button>
+            <div id="shellExplainHistory" class="history"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTool(tool) {
+        document.getElementById("regexTool").classList.add("hidden");
+        document.getElementById("shellTool").classList.add("hidden");
+        document.getElementById("regexTab").classList.remove("active");
+        document.getElementById("shellTab").classList.remove("active");
+
+        if (tool === "regex") {
+            document.getElementById("regexTool").classList.remove("hidden");
+            document.getElementById("regexTab").classList.add("active");
+        } else {
+            document.getElementById("shellTool").classList.remove("hidden");
+            document.getElementById("shellTab").classList.add("active");
+        }
+    }
+
+    async function callApi(endpoint, payload, historyId) {
+        const history = document.getElementById(historyId);
+        const card = document.createElement("div");
+        card.className = "response-card";
+        card.innerHTML = "<em>⏳ Processing...</em>";
+        history.prepend(card);
+
+        try {
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            card.innerHTML = `
+          <span class="label">Command:</span>
+          <pre>${data.regex || data.command || "⚠️ No command"}</pre>
+          <span class="label">Explanation:</span>
+          <pre>${data.explanation || "⚠️ No explanation"}</pre>
+        `;
+        } catch (err) {
+            card.innerHTML = `<span class="label">❌ Error:</span><pre>${err.message}</pre>`;
+        }
+    }
+
+    function handleRegexGenerate() {
+        const prompt = document.getElementById("regexGenerateInput").value;
+        const flavor = document.getElementById("regexFlavor").value;
+        callApi("/api/grep-gpt/regexp/generate", { command: prompt, flavor }, "regexGenerateHistory");
+    }
+
+    function handleRegexExplain() {
+        const regex = document.getElementById("regexExplainInput").value;
+        callApi("/api/grep-gpt/regexp/explain", { command: regex }, "regexExplainHistory");
+    }
+
+    function handleShellGenerate() {
+        const prompt = document.getElementById("shellGenerateInput").value;
+        callApi("/api/grep-gpt/shell/generate", { command: prompt }, "shellGenerateHistory");
+    }
+
+    function handleShellExplain() {
+        const cmd = document.getElementById("shellExplainInput").value;
+        callApi("/api/grep-gpt/shell/explain", { command: cmd }, "shellExplainHistory");
+    }
+
+    function clearHistory(historyId) {
+        document.getElementById(historyId).innerHTML = "";
+    }
+</script>
+</body>
+</html>

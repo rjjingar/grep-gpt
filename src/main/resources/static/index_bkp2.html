@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>grep-gpt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+<h1 class="text-3xl font-bold text-center mb-6">grep-gpt</h1>
+
+<!-- Tool selector -->
+<div class="flex justify-center mb-8">
+    <select id="toolSelector" class="p-2 border rounded shadow">
+        <option value="">-- Select Tool --</option>
+        <option value="regex">Regex GPT</option>
+        <option value="shell">Shell GPT</option>
+    </select>
+</div>
+
+<!-- Regex GPT Section -->
+<div id="regexSection" class="hidden space-y-8">
+    <h2 class="text-2xl font-semibold">Regex GPT</h2>
+
+    <!-- Generate Regex -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+        <h3 class="text-lg font-medium">Generate Regex</h3>
+        <textarea id="regexGenerateInput" placeholder="Describe the regex you need..." class="w-full p-2 border rounded"></textarea>
+        <select id="regexFlavor" class="p-2 border rounded">
+            <option value="java">Java</option>
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="perl">Perl</option>
+        </select>
+        <button onclick="handleRegexGenerate()" class="bg-blue-500 text-white px-4 py-2 rounded">Generate</button>
+        <div id="regexGenerateHistory" class="space-y-4"></div>
+    </div>
+
+    <!-- Explain Regex -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+        <h3 class="text-lg font-medium">Explain Regex</h3>
+        <textarea id="regexExplainInput" placeholder="Paste a regex to explain..." class="w-full p-2 border rounded"></textarea>
+        <button onclick="handleRegexExplain()" class="bg-blue-500 text-white px-4 py-2 rounded">Explain</button>
+        <div id="regexExplainHistory" class="space-y-4"></div>
+    </div>
+</div>
+
+<!-- Shell GPT Section -->
+<div id="shellSection" class="hidden space-y-8">
+    <h2 class="text-2xl font-semibold">Shell GPT</h2>
+
+    <!-- Generate Command -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+        <h3 class="text-lg font-medium">Generate Shell Command</h3>
+        <textarea id="shellGenerateInput" placeholder="Describe the shell command you need..." class="w-full p-2 border rounded"></textarea>
+        <button onclick="handleShellGenerate()" class="bg-green-600 text-white px-4 py-2 rounded">Generate</button>
+        <div id="shellGenerateHistory" class="space-y-4"></div>
+    </div>
+
+    <!-- Explain Command -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+        <h3 class="text-lg font-medium">Explain Shell Command</h3>
+        <textarea id="shellExplainInput" placeholder="Paste a shell command to explain..." class="w-full p-2 border rounded"></textarea>
+        <button onclick="handleShellExplain()" class="bg-green-600 text-white px-4 py-2 rounded">Explain</button>
+        <div id="shellExplainHistory" class="space-y-4"></div>
+    </div>
+</div>
+
+<script>
+    // Tool selector logic
+    document.getElementById("toolSelector").addEventListener("change", (e) => {
+        document.getElementById("regexSection").classList.add("hidden");
+        document.getElementById("shellSection").classList.add("hidden");
+        if (e.target.value === "regex") {
+            document.getElementById("regexSection").classList.remove("hidden");
+        } else if (e.target.value === "shell") {
+            document.getElementById("shellSection").classList.remove("hidden");
+        }
+    });
+
+    async function callApi(endpoint, payload, historyId) {
+        const container = document.getElementById(historyId);
+        const resultBox = document.createElement("div");
+        resultBox.className = "bg-gray-50 border rounded p-3 shadow";
+        resultBox.innerHTML = "⏳ Processing...";
+        container.prepend(resultBox);
+
+        try {
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            resultBox.innerHTML = `
+          <div><strong>Command/Regex:</strong><pre class="whitespace-pre-wrap break-words bg-gray-200 p-2 rounded">${data.regex || data.command || "—"}</pre></div>
+          <div><strong>Explanation:</strong><p class="whitespace-pre-wrap break-words mt-1">${data.explanation || "—"}</p></div>
+        `;
+        } catch (err) {
+            resultBox.innerHTML = `<span class="text-red-500">❌ Error: ${err.message}</span>`;
+        }
+    }
+
+    // Regex handlers
+    function handleRegexGenerate() {
+        const command = document.getElementById("regexGenerateInput").value;
+        const flavor = document.getElementById("regexFlavor").value;
+        callApi("/api/grep-gpt/regexp/generate", { command, flavor }, "regexGenerateHistory");
+    }
+
+    function handleRegexExplain() {
+        const command = document.getElementById("regexExplainInput").value;
+        callApi("/api/grep-gpt/regexp/explain", { command }, "regexExplainHistory");
+    }
+
+    // Shell handlers
+    function handleShellGenerate() {
+        const command = document.getElementById("shellGenerateInput").value;
+        callApi("/api/grep-gpt/shell/generate", { command }, "shellGenerateHistory");
+    }
+
+    function handleShellExplain() {
+        const command = document.getElementById("shellExplainInput").value;
+        callApi("/api/grep-gpt/shell/explain", { command }, "shellExplainHistory");
+    }
+</script>
+</body>
+</html>

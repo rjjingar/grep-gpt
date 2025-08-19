@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Regex GPT & Shell GPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-8">
+<h1 class="text-3xl font-bold mb-8 text-gray-800">🛠 Regex GPT & Shell GPT</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-6xl">
+
+    <!-- Regex GPT -->
+    <div class="bg-white rounded-2xl shadow-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">🔎 Regex GPT</h2>
+        <textarea id="regexInput" placeholder="Enter your regex prompt or paste a regex..."
+                  class="w-full p-3 border rounded-lg mb-4"></textarea>
+
+        <label for="regexFlavor" class="block mb-2 text-sm font-medium text-gray-700">Regex Flavor:</label>
+        <select id="regexFlavor" class="w-full p-2 border rounded-lg mb-4">
+            <option value="java">Java</option>
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="posix">POSIX</option>
+        </select>
+
+        <div class="space-x-4">
+            <button type="button"
+                    onclick="callApi('/api/grep-gpt/regexp/generate', { command: document.getElementById('regexInput').value, flavor: document.getElementById('regexFlavor').value })"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                Generate Regex
+            </button>
+
+            <button type="button"
+                    onclick="callApi('/api/grep-gpt/regexp/explain', { command: document.getElementById('regexInput').value, flavor: document.getElementById('regexFlavor').value })"
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                Explain Regex
+            </button>
+        </div>
+
+        <div id="regexResults" class="mt-6 space-y-4"></div>
+    </div>
+
+    <!-- Shell GPT -->
+    <div class="bg-white rounded-2xl shadow-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">💻 Shell GPT</h2>
+        <textarea id="shellInput" placeholder="Enter your shell prompt or paste a command..."
+                  class="w-full p-3 border rounded-lg mb-4"></textarea>
+
+        <div class="space-x-4">
+            <button type="button"
+                    onclick="callApi('/api/grep-gpt/shell/generate', { prompt: document.getElementById('shellInput').value })"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                Generate Command
+            </button>
+
+            <button type="button"
+                    onclick="callApi('/api/grep-gpt/shell/explain', { command: document.getElementById('shellInput').value })"
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                Explain Command
+            </button>
+        </div>
+
+        <div id="shellResults" class="mt-6 space-y-4"></div>
+    </div>
+
+</div>
+
+<script>
+    async function callApi(endpoint, payload) {
+        console.log("👉 Calling:", endpoint, "with", payload);
+
+        const containerId = endpoint.includes("regexp") ? "regexResults" : "shellResults";
+        const container = document.getElementById(containerId);
+
+        // Create a new result card
+        const card = document.createElement("div");
+        card.className = "p-4 border rounded-lg bg-gray-50 shadow";
+        card.innerHTML = "<p class='text-gray-500'>⏳ Processing...</p>";
+        container.prepend(card);
+
+        try {
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                throw new Error("HTTP " + res.status);
+            }
+
+            const data = await res.json();
+            console.log("✅ Response:", data);
+
+            let out = "";
+            if (data.regex) out += `<p><strong>🔹 Regex:</strong> <code class="break-words whitespace-pre-wrap">${escapeHtml(data.regex)}</code></p>`;
+            if (data.command) out += `<p><strong>💻 Command:</strong> <code class="break-words whitespace-pre-wrap">${escapeHtml(data.command)}</code></p>`;
+            if (data.explanation) out += `<p><strong>📖 Explanation:</strong> <span class="break-words whitespace-pre-wrap">${escapeHtml(data.explanation)}</span></p>`;
+            if (data.result) out += `<p><strong>✅ Result:</strong> <span class="break-words whitespace-pre-wrap">${escapeHtml(data.result)}</span></p>`;
+
+            card.innerHTML = out || "<p class='text-red-600'>⚠️ No response</p>";
+
+        } catch (err) {
+            console.error("❌ Error:", err);
+            card.innerHTML = `<p class='text-red-600'>❌ Error: ${err.message}</p>`;
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str.replace(/[&<>"']/g, (m) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[m]));
+    }
+</script>
+</body>
+</html>
